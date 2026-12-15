@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gsc-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // CIMD（Claude が使うクライアント登録方式）を受けるのに必要
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "kv_namespaces": [
+    // npx wrangler kv namespace create OAUTH_KV で作った id に書き換える
+    { "binding": "OAUTH_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ],
+  "vars": {
+    "ALLOWED_REDIRECT_HOSTS": "claude.ai",
+    "ALLOWED_SITES": ""
+  },
+  "observability": { "enabled": true }
+}
