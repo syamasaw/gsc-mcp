@@ -5,8 +5,8 @@
 
 import { OAuthProvider, insufficientScope, type OAuthHelpers, type OAuthResourceContext } from '@cloudflare/workers-oauth-provider';
 import { handleAuthorize, SCOPE_READ } from './authorize.js';
-import { getAccessToken, parseServiceAccountKey } from './google-auth.js';
-import { GscClient } from './gsc.js';
+import { googleFetch } from './google-fetch.js';
+import { GscClient, type GoogleFetch } from './gsc.js';
 import { handleMcpRequest } from './mcp.js';
 
 export interface Env {
@@ -14,8 +14,12 @@ export interface Env {
   OAUTH_PROVIDER: OAuthHelpers;
   /** 同意画面で入れるパスフレーズ（24文字以上）。wrangler secret で設定 */
   OWNER_PASSPHRASE?: string;
-  /** サービスアカウントの鍵 JSON をそのまま。wrangler secret で設定 */
-  GOOGLE_SERVICE_ACCOUNT_JSON?: string;
+  /**
+   * Google API 用の federated_credentials バインディング（wrangler.jsonc で設定）。
+   * Worker の OIDC トークンを Workload Identity 連携でサービスアカウントのトークンに替え、
+   * Authorization を付けて送る。鍵は持たない。ローカルの wrangler dev には無い。
+   */
+  GSC_GOOGLE?: { fetch: GoogleFetch };
   /** トークンを送ってよい送り先ホスト（カンマ区切り）。既定は claude.ai */
   ALLOWED_REDIRECT_HOSTS?: string;
   /** 読ませるプロパティを絞るとき（カンマ区切り）。空ならサービスアカウントが見えるもの全部 */
@@ -38,12 +42,8 @@ const apiHandler = {
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    const gsc = new GscClient(
-      // 鍵の不備はツールのエラーとして返す（接続自体は通るようにする）
-      () => getAccessToken(parseServiceAccountKey(env.GOOGLE_SERVICE_ACCOUNT_JSON)),
-      fetch,
-      new Set(sites),
-    );
+    // バインディングが無いときはツールのエラーとして返す（接続自体は通るようにする）
+    const gsc = new GscClient(googleFetch(env), new Set(sites));
     return handleMcpRequest(request, gsc);
   },
 };

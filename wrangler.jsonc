@@ -9,6 +9,19 @@
     // npx wrangler kv namespace create OAUTH_KV で作った id に書き換える
     { "binding": "OAUTH_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
   ],
+  // Google API へは鍵を持たずに入る。Worker の OIDC トークンを Google の Workload Identity 連携で
+  // サービスアカウントのトークンに替える（README の「2. Google Cloud」を参照）。
+  // PROJECT_NUMBER は数字のプロジェクト番号、PROJECT_ID は英字のプロジェクト ID に書き換える。
+  // 名前付きの環境（env.*）には引き継がれないので、環境を足すときはそこにも書く。
+  "federated_credentials": [
+    {
+      "binding": "GSC_GOOGLE",
+      "provider": "gcp",
+      "workload_identity_provider": "projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/workers/providers/cloudflare",
+      "service_account": "gsc-mcp@PROJECT_ID.iam.gserviceaccount.com",
+      "scopes": ["https://www.googleapis.com/auth/webmasters.readonly"]
+    }
+  ],
   "vars": {
     "ALLOWED_REDIRECT_HOSTS": "claude.ai",
     "ALLOWED_SITES": ""
