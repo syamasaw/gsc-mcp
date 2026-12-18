@@ -3,7 +3,8 @@
 const WEBMASTERS = 'https://www.googleapis.com/webmasters/v3';
 const INSPECTION = 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect';
 
-export type TokenProvider = () => Promise<string>;
+/** Google API へ送る fetch。認証ヘッダーは呼び出し側（Workers の federated_credentials バインディング）が付ける。 */
+export type GoogleFetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
 export class GscError extends Error {
   constructor(
@@ -28,8 +29,7 @@ export interface SearchAnalyticsRequest {
 
 export class GscClient {
   constructor(
-    private readonly token: TokenProvider,
-    private readonly fetchImpl: typeof fetch = fetch,
+    private readonly fetchImpl: GoogleFetch,
     private readonly allowedSites?: Set<string>,
   ) {}
 
@@ -40,10 +40,9 @@ export class GscClient {
   }
 
   private async call<T>(url: string, init: RequestInit = {}): Promise<T> {
-    const token = await this.token();
     const res = await this.fetchImpl(url, {
       ...init,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+      headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
     });
     const text = await res.text();
     if (!res.ok) {
